@@ -23,6 +23,6 @@
   <!-- Extension points defined by the plugin.
        Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
   <extensions defaultExtensionNs="com.intellij">
-    <toolWindow id="ConcurrentSearch" anchor="bottom" factoryClass="com.hamzaelzarw.findoccurrenceplugin.plugin.SearcherToolWindowFactory" />
+    <toolWindow id="Find Occurrence" anchor="bottom" factoryClass="com.hamzaelzarw.findoccurrenceplugin.plugin.SearcherToolWindowFactory" />
   </extensions>
 </idea-plugin>

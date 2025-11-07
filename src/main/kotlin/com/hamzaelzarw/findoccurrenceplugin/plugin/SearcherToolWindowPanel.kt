@@ -2,12 +2,15 @@ package com.hamzaelzarw.findoccurrenceplugin.plugin
 
 import com.hamzaelzarw.findoccurrenceplugin.search.Occurrence
 import com.hamzaelzarw.findoccurrenceplugin.search.searchForTextOccurrences
+import com.intellij.openapi.project.ProjectManager
+import com.intellij.ui.components.JBList
 import kotlinx.coroutines.*
 import kotlinx.coroutines.swing.Swing
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import java.nio.file.Path
 import javax.swing.*
+import kotlin.io.normalize
 
 class SearcherToolWindowPanel : JPanel() {
 
@@ -19,7 +22,7 @@ class SearcherToolWindowPanel : JPanel() {
     private val startButton = JButton("Start search")
     private val cancelButton = JButton("Cancel search")
     private val listModel = DefaultListModel<String>()
-    private val resultsList = JList(listModel)
+    private val resultsList = JBList(listModel)
 
     init {
         layout = BorderLayout()
@@ -47,12 +50,22 @@ class SearcherToolWindowPanel : JPanel() {
     }
 
     private fun startSearch() {
-        val directoryPath = directoryField.text
+        val rawDirectory = directoryField.text
         val stringToSearch = searchStringField.text
 
-        if (directoryPath.isBlank() || stringToSearch.isBlank()) {
+        if (rawDirectory.isBlank() || stringToSearch.isBlank()) {
             JOptionPane.showMessageDialog(this, "Directory and search string must not be empty.", "Input Error", JOptionPane.ERROR_MESSAGE)
             return
+        }
+
+        val directoryPath: Path = run {
+            val p = Path.of(rawDirectory)
+            if (p.isAbsolute) p
+            else {
+                val base = ProjectManager.getInstance().openProjects.firstOrNull()?.basePath
+                if (base != null) Path.of(base).resolve(p).normalize()
+                else p.toAbsolutePath().normalize()
+            }
         }
 
         listModel.clear()
@@ -60,7 +73,7 @@ class SearcherToolWindowPanel : JPanel() {
 
         searchJob = scope.launch {
             try {
-                val occurrences = searchForTextOccurrences(stringToSearch, Path.of(directoryPath))
+                val occurrences = searchForTextOccurrences(stringToSearch, directoryPath)
                 occurrences.collect { occurrence ->
                     addResult(occurrence)
                 }
